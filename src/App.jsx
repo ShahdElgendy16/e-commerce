@@ -22,23 +22,21 @@ let routers=createBrowserRouter([
     {path:'brands',element:<ProtectedRoutes><Brands/></ProtectedRoutes>},
     {path:'carts',element:<ProtectedRoutes><Carts/></ProtectedRoutes>},
     {path:'productdetails/:id' ,element:<ProtectedRoutes><ProductDetails/></ProtectedRoutes>},
-    {path: 'checkout/:cartId', element: <ProtectedRoutes><Checkout/></ProtectedRoutes>},
+    {path:'checkout/:cartId', element:<ProtectedRoutes><Checkout/></ProtectedRoutes>},
     {path:'allorders',element:<ProtectedRoutes><Allorders/></ProtectedRoutes>},
     {path:'*',element:<Notfound/>}
   ]}
-])
+], { basename: import.meta.env.BASE_URL })
 function App() {
   return (
     <>
     <CartContextProvider>
       <UsercontextProvider>
-
-    <CounterContextProvider>
-    <RouterProvider router={routers}></RouterProvider>
-    <Toaster/>
-    </CounterContextProvider>
-
-    </UsercontextProvider>
+        <CounterContextProvider>
+          <RouterProvider router={routers}/>
+          <Toaster/>
+        </CounterContextProvider>
+      </UsercontextProvider>
     </CartContextProvider>
     </>
   )
