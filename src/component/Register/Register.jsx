@@ -4,8 +4,14 @@ import { useFormik } from 'formik'
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import * as Yup from 'yup';
-import Loader from '../Loader/Loader';
 import { Usercontext } from '../../context/Usercontext';
+
+function normalizePhone(value) {
+  let phone = String(value || '').replace(/[\s-]/g, '');
+  if (phone.startsWith('+20')) phone = '0' + phone.slice(3);
+  if (phone.startsWith('0020')) phone = '0' + phone.slice(4);
+  return phone;
+}
 
 export default function Register() {
   const { setIsLogin } = useContext(Usercontext);
@@ -16,8 +22,15 @@ export default function Register() {
   async function handleRegister(formsData) {
     setIsloading(true);
     setApiError('');
+    const payload = {
+      name: formsData.name.trim(),
+      email: formsData.email.trim().toLowerCase(),
+      password: formsData.password,
+      rePassword: formsData.rePassword,
+      phone: normalizePhone(formsData.phone),
+    };
     try {
-      const response = await axios.post('https://ecommerce.routemisr.com/api/v1/auth/signup', formsData, { timeout: 15000 });
+      const response = await axios.post('https://ecommerce.routemisr.com/api/v1/auth/signup', payload, { timeout: 20000 });
       if (response.data.message === 'success') {
         setIsLogin(response.data.token);
         localStorage.setItem('user token', response.data.token);
@@ -26,10 +39,11 @@ export default function Register() {
         setApiError(response.data.message || 'Registration failed. Please try again.');
       }
     } catch (error) {
+      const data = error?.response?.data;
       setApiError(
-        error?.response?.data?.message ||
+        data?.message || data?.errors?.msg ||
         (error?.code === 'ECONNABORTED'
-          ? 'The server took too long to respond. Please try again.'
+          ? 'The server took too long to respond. Please check your connection and try again.'
           : 'Could not reach the server. Check your connection and try again.')
       );
     } finally {
@@ -38,24 +52,22 @@ export default function Register() {
   }
 
   let validationSchema = Yup.object({
-    name: Yup.string().required("Name is required").min(3, 'min length is 3').max(15, 'max length is 15'),
-    email: Yup.string().required("email is required").email("Enter valid email"),
-    password: Yup.string().required("Password is required").matches(/^[A-Z][a-z0-9]{6,8}$/, 'Password must be 7-9 characters, start with a capital letter, then lowercase letters or numbers (e.g. Demo123)'),
-    rePassword: Yup.string().required("Repassword is required").oneOf([Yup.ref('password')], 'Password and repassword not match'),
-    phone: Yup.string().required("Phone is required").matches(/^01[1250][0-9]{8}$/, 'Enter valid phone number'),
+    name: Yup.string().trim().required('Name is required').min(3, 'Name must be at least 3 characters').max(50, 'Name must be at most 50 characters'),
+    email: Yup.string().trim().required('Email is required').email('Enter a valid email address'),
+    password: Yup.string().required('Password is required').min(6, 'Password must be at least 6 characters'),
+    rePassword: Yup.string().required('Confirm password is required').oneOf([Yup.ref('password')], 'Password and confirm password do not match'),
+    phone: Yup.string().required('Phone is required').test('egyptian-phone', 'Enter a valid Egyptian phone number, e.g. 01012345678 or +201012345678', (value) => /^01[1250][0-9]{8}$/.test(normalizePhone(value))),
+    terms: Yup.boolean().oneOf([true], 'Please agree to the terms and conditions'),
   })
 
   let formik = useFormik({
-    initialValues: {
-      name: '',
-      email: '',
-      password: '',
-      rePassword: '',
-      phone: ''
-    },
+    initialValues: { name: '', email: '', password: '', rePassword: '', phone: '', terms: false },
     validationSchema,
     onSubmit: handleRegister
   })
+
+  const fieldError = (field) => formik.errors[field] && formik.touched[field]
+    ? <div className='alert alert-danger py-2 mt-2' role='alert'>{formik.errors[field]}</div> : null;
 
   return (
     <div className="d-flex flex-column flex-md-row align-items-stretch" style={{ minHeight: '100vh' }}>
@@ -63,37 +75,43 @@ export default function Register() {
         <div style={{ maxWidth: '400px', width: '100%' }}>
           <h1 className="fw-bold mb-4 text-center">Create Account</h1>
           {apiError ? <div className="alert alert-danger" role="alert">{apiError}</div> : null}
-          <form onSubmit={formik.handleSubmit}>
+          <form onSubmit={formik.handleSubmit} noValidate>
             <div className="mb-3">
               <label htmlFor="name" className="form-label">Name:</label>
-              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.name} type="text" id="name" name="name" className="form-control" />
-              {formik.errors.name && formik.touched.name ? <div className='alert alert-danger'>{formik.errors.name}</div> : null}
+              <input autoComplete="name" onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.name} type="text" id="name" name="name" className="form-control" />
+              {fieldError('name')}
             </div>
             <div className="mb-3">
               <label htmlFor="email" className="form-label">Email:</label>
-              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.email} type="email" id="email" name="email" className="form-control" />
-              {formik.errors.email && formik.touched.email ? <div className='alert alert-danger'>{formik.errors.email}</div> : null}
+              <input autoComplete="email" onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.email} type="email" id="email" name="email" className="form-control" />
+              {fieldError('email')}
             </div>
             <div className="mb-3">
               <label htmlFor="password" className="form-label">Password:</label>
-              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.password} type="password" id="password" name="password" className="form-control" />
-              {formik.errors.password && formik.touched.password ? <div className='alert alert-danger'>{formik.errors.password}</div> : null}
+              <input autoComplete="new-password" onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.password} type="password" id="password" name="password" className="form-control" />
+              <div className="form-text">At least 6 characters.</div>
+              {fieldError('password')}
             </div>
             <div className="mb-3">
               <label htmlFor="rePassword" className="form-label">Confirm password:</label>
-              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.rePassword} type="password" id="rePassword" name="rePassword" className="form-control" />
-              {formik.errors.rePassword && formik.touched.rePassword ? <div className='alert alert-danger'>{formik.errors.rePassword}</div> : null}
+              <input autoComplete="new-password" onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.rePassword} type="password" id="rePassword" name="rePassword" className="form-control" />
+              {fieldError('rePassword')}
             </div>
             <div className="mb-3">
               <label htmlFor="phone" className="form-label">Phone:</label>
-              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.phone} type="tel" id="phone" name="phone" className="form-control" />
-              {formik.errors.phone && formik.touched.phone ? <div className='alert alert-danger'>{formik.errors.phone}</div> : null}
+              <input autoComplete="tel" onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.phone} type="tel" id="phone" name="phone" className="form-control" placeholder="01012345678" />
+              <div className="form-text">Egyptian number, e.g. 01012345678 or +201012345678.</div>
+              {fieldError('phone')}
             </div>
             <div className="form-check mb-3">
-              <input type="checkbox" className="form-check-input" id="terms" required />
+              <input onBlur={formik.handleBlur} onChange={formik.handleChange} checked={formik.values.terms} type="checkbox" className="form-check-input" id="terms" name="terms" />
               <label className="form-check-label" htmlFor="terms">I agree to the terms and conditions</label>
+              {fieldError('terms')}
             </div>
-            <button disabled={isloading} type="submit" className="btn btn-primary w-100">{isloading ? <Loader /> : 'Sign up'}</button>
+            <button disabled={isloading} type="submit" className="btn btn-primary w-100">
+              {isloading ? <><span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Creating account...</> : 'Sign up'}
+            </button>
+            <p className="text-muted text-center mt-3 mb-0" style={{ fontSize: '0.8rem' }}>Register fix v2</p>
           </form>
         </div>
       </div>
