@@ -9,33 +9,40 @@ import { Usercontext } from '../../context/Usercontext';
 
 export default function Register() {
   const { setIsLogin } = useContext(Usercontext);
-  const [isloading, setIsloading] = useState(true);
+  const [isloading, setIsloading] = useState(false);
+  const [apiError, setApiError] = useState('');
   let navigate = useNavigate();
 
   async function handleRegister(formsData) {
     setIsloading(true);
-    axios.post('https://ecommerce.routemisr.com/api/v1/auth/signup', formsData)
-      .then((response) => {
-        console.log('success', response)
+    setApiError('');
+    try {
+      const response = await axios.post('https://ecommerce.routemisr.com/api/v1/auth/signup', formsData, { timeout: 15000 });
+      if (response.data.message === 'success') {
         setIsLogin(response.data.token);
         localStorage.setItem('user token', response.data.token);
-        setIsloading(false)
-        if (response.data.message === 'success') {
-          navigate('/login')
-        }
-      })
-      .catch((error) => {
-        console.log('error', error.response.data.message)
-        setIsloading(false)
-      })
+        navigate('/login');
+      } else {
+        setApiError(response.data.message || 'Registration failed. Please try again.');
+      }
+    } catch (error) {
+      setApiError(
+        error?.response?.data?.message ||
+        (error?.code === 'ECONNABORTED'
+          ? 'The server took too long to respond. Please try again.'
+          : 'Could not reach the server. Check your connection and try again.')
+      );
+    } finally {
+      setIsloading(false);
+    }
   }
 
   let validationSchema = Yup.object({
     name: Yup.string().required("Name is required").min(3, 'min length is 3').max(15, 'max length is 15'),
     email: Yup.string().required("email is required").email("Enter valid email"),
-    phone: Yup.string().required("phone is required").matches(/^01[1250][0-9]{8}$/, 'Phone is not valid'),
-    password: Yup.string().required("password is required").matches(/^[A-Z][a-z0-9]{6,8}$/, 'Password is not valid'),
-    rePassword: Yup.string().required("Confirm password is required").oneOf([Yup.ref('password')], 'password is not match'),
+    password: Yup.string().required("Password is required").matches(/^[A-Z][a-z0-9]{6,8}$/, 'Password must be 7-9 characters, start with a capital letter, then lowercase letters or numbers (e.g. Demo123)'),
+    rePassword: Yup.string().required("Repassword is required").oneOf([Yup.ref('password')], 'Password and repassword not match'),
+    phone: Yup.string().required("Phone is required").matches(/^01[1250][0-9]{8}$/, 'Enter valid phone number'),
   })
 
   let formik = useFormik({
@@ -46,74 +53,51 @@ export default function Register() {
       rePassword: '',
       phone: ''
     },
-    validationSchema: validationSchema,
+    validationSchema,
     onSubmit: handleRegister
   })
 
   return (
-    <>
-      <section className="bg-light py-5" style={{
-        background: 'linear-gradient(to bottom, #fef9ff, #e8f0fe)'
-      }}>
-        <div className="container d-flex justify-content-center align-items-center" style={{ minHeight: '100vh' }}>
-          <div className="card shadow-sm border-0" style={{ width: '320px', height: 'auto', borderRadius: '20px', background: 'linear-gradient(135deg, #ffc0cb, #add8e6)' }}>
-            <div className="card-body p-4">
-              <div className="text-center mb-3">
-                <img src={img1} alt="Logo" width="50" height="50" className="rounded-circle" />
-              </div>
-              <h2 className="fs-6 fw-normal text-center text-dark mb-4">Create a new account</h2>
-              <form onSubmit={formik.handleSubmit}>
-                <div className="form-floating mb-3">
-                  <input type="text" className="form-control" name="name" id="name" value={formik.values.name} onChange={formik.handleChange} onBlur={formik.handleBlur} required />
-                  <label htmlFor="name">Username</label>
-                  {formik.touched.name && formik.errors.name && (
-                    <div className='text-danger small'>{formik.errors.name}</div>
-                  )}
-                </div>
-                <div className="form-floating mb-3">
-                  <input type="email" className="form-control" name="email" id="email" value={formik.values.email} onChange={formik.handleChange} onBlur={formik.handleBlur} required />
-                  <label htmlFor="email">Email</label>
-                  {formik.touched.email && formik.errors.email && (
-                    <div className='text-danger small'>{formik.errors.email}</div>
-                  )}
-                </div>
-                <div className="form-floating mb-3">
-                  <input type="password" className="form-control" name="password" id="password" value={formik.values.password} onChange={formik.handleChange} onBlur={formik.handleBlur} required />
-                  <label htmlFor="password">Password</label>
-                  {formik.touched.password && formik.errors.password && (
-                    <div className='text-danger small'>{formik.errors.password}</div>
-                  )}
-                </div>
-                <div className="form-floating mb-3">
-                  <input type="password" className="form-control" name="rePassword" id="rePassword" value={formik.values.rePassword} onChange={formik.handleChange} onBlur={formik.handleBlur} required />
-                  <label htmlFor="rePassword">Re-Password</label>
-                  {formik.touched.rePassword && formik.errors.rePassword && (
-                    <div className='text-danger small'>{formik.errors.rePassword}</div>
-                  )}
-                </div>
-                <div className="form-floating mb-3">
-                  <input type="tel" className="form-control" name="phone" id="phone" value={formik.values.phone} onChange={formik.handleChange} onBlur={formik.handleBlur} required />
-                  <label htmlFor="phone">Phone</label>
-                  {formik.touched.phone && formik.errors.phone && (
-                    <div className='text-danger small'>{formik.errors.phone}</div>
-                  )}
-                </div>
-                <div className="form-check mb-3">
-                  <input className="form-check-input" type="checkbox" id="iAgree" required />
-                  <label className="form-check-label text-dark" htmlFor="iAgree">
-                    I agree to the <a href="#!" className="link-primary">terms and conditions</a>
-                  </label>
-                </div>
-                <div className="d-grid">
-                  <button className="btn btn-muted" style={{ background: 'linear-gradient(90deg, #FFB6C1, #ADD8E6)' }} type="submit">
-                    {isloading ? 'Sign up' : <Loader />}
-                  </button>
-                </div>
-              </form>
+    <div className="d-flex flex-column flex-md-row align-items-stretch" style={{ minHeight: '100vh' }}>
+      <div className="col-md-6 d-flex align-items-center justify-content-center p-4">
+        <div style={{ maxWidth: '400px', width: '100%' }}>
+          <h1 className="fw-bold mb-4 text-center">Create Account</h1>
+          {apiError ? <div className="alert alert-danger" role="alert">{apiError}</div> : null}
+          <form onSubmit={formik.handleSubmit}>
+            <div className="mb-3">
+              <label htmlFor="name" className="form-label">Name:</label>
+              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.name} type="text" id="name" name="name" className="form-control" />
+              {formik.errors.name && formik.touched.name ? <div className='alert alert-danger'>{formik.errors.name}</div> : null}
             </div>
-          </div>
+            <div className="mb-3">
+              <label htmlFor="email" className="form-label">Email:</label>
+              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.email} type="email" id="email" name="email" className="form-control" />
+              {formik.errors.email && formik.touched.email ? <div className='alert alert-danger'>{formik.errors.email}</div> : null}
+            </div>
+            <div className="mb-3">
+              <label htmlFor="password" className="form-label">Password:</label>
+              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.password} type="password" id="password" name="password" className="form-control" />
+              {formik.errors.password && formik.touched.password ? <div className='alert alert-danger'>{formik.errors.password}</div> : null}
+            </div>
+            <div className="mb-3">
+              <label htmlFor="rePassword" className="form-label">Confirm password:</label>
+              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.rePassword} type="password" id="rePassword" name="rePassword" className="form-control" />
+              {formik.errors.rePassword && formik.touched.rePassword ? <div className='alert alert-danger'>{formik.errors.rePassword}</div> : null}
+            </div>
+            <div className="mb-3">
+              <label htmlFor="phone" className="form-label">Phone:</label>
+              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.phone} type="tel" id="phone" name="phone" className="form-control" />
+              {formik.errors.phone && formik.touched.phone ? <div className='alert alert-danger'>{formik.errors.phone}</div> : null}
+            </div>
+            <div className="form-check mb-3">
+              <input type="checkbox" className="form-check-input" id="terms" required />
+              <label className="form-check-label" htmlFor="terms">I agree to the terms and conditions</label>
+            </div>
+            <button disabled={isloading} type="submit" className="btn btn-primary w-100">{isloading ? <Loader /> : 'Sign up'}</button>
+          </form>
         </div>
-      </section>
-    </>
+      </div>
+      <div className="col-md-6 d-none d-md-block" style={{ backgroundImage: `url(${img1})`, backgroundSize: 'cover', backgroundPosition: 'center' }}></div>
+    </div>
   )
 }
