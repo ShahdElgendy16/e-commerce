@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>E-commerce</title>
+    <script>
+      // SPA fallback for GitHub Pages: preserve the requested route and
+      // redirect to the app root, where index.html restores it.
+      var path = window.location.pathname.replace(/^\/e-commerce/, '');
+      var query = window.location.search.replace(/&/g, '~and~');
+      window.location.replace(
+        '/e-commerce/?' + path + (query ? '&' + query.slice(1) : '') + window.location.hash
+      );
+    </script>
+  </head>
+  <body></body>
+</html>
