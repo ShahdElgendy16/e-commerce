@@ -4,7 +4,6 @@ import { useFormik } from 'formik'
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import * as Yup from 'yup';
-import Loader from '../Loader/Loader';
 import { Usercontext } from '../../context/Usercontext';
 
 export default function Login() {
@@ -16,8 +15,9 @@ export default function Login() {
   async function handlelogin(formsData) {
     setIsloading(true);
     setApiError('');
+    const payload = { email: formsData.email.trim().toLowerCase(), password: formsData.password };
     try {
-      const response = await axios.post('https://ecommerce.routemisr.com/api/v1/auth/signin', formsData, { timeout: 15000 });
+      const response = await axios.post('https://ecommerce.routemisr.com/api/v1/auth/signin', payload, { timeout: 20000 });
       if (response.data.message === 'success') {
         setIsLogin(response.data.token);
         localStorage.setItem('user token', response.data.token);
@@ -26,10 +26,11 @@ export default function Login() {
         setApiError(response.data.message || 'Login failed. Please try again.');
       }
     } catch (error) {
+      const data = error?.response?.data;
       setApiError(
-        error?.response?.data?.message ||
+        data?.message || data?.errors?.msg ||
         (error?.code === 'ECONNABORTED'
-          ? 'The server took too long to respond. Please try again.'
+          ? 'The server took too long to respond. Please check your connection and try again.'
           : 'Could not reach the server. Check your connection and try again.')
       );
     } finally {
@@ -38,18 +39,18 @@ export default function Login() {
   }
 
   let validationSchema = Yup.object({
-    email: Yup.string().required("email is required").email("invalid email"),
-    password: Yup.string().required("password is required").matches(/^[A-Z][a-z0-9]{6,8}$/, 'Password must be 7-9 characters, start with a capital letter, then lowercase letters or numbers (e.g. Demo123)'),
+    email: Yup.string().trim().required('Email is required').email('Enter a valid email address'),
+    password: Yup.string().required('Password is required').min(6, 'Password must be at least 6 characters'),
   })
 
   let formik = useFormik({
-    initialValues: {
-      email: '',
-      password: '',
-    },
+    initialValues: { email: '', password: '' },
     validationSchema,
     onSubmit: handlelogin
   })
+
+  const fieldError = (field) => formik.errors[field] && formik.touched[field]
+    ? <div className='alert alert-danger py-2 mt-2' role='alert'>{formik.errors[field]}</div> : null;
 
   return (
     <div className="d-flex flex-column flex-md-row align-items-stretch" style={{ minHeight: '100vh' }}>
@@ -57,22 +58,24 @@ export default function Login() {
         <div style={{ maxWidth: '400px', width: '100%' }}>
           <h1 className="fw-bold mb-4 text-center">Login Now</h1>
           {apiError ? <div className="alert alert-danger" role="alert">{apiError}</div> : null}
-          <form onSubmit={formik.handleSubmit}>
+          <form onSubmit={formik.handleSubmit} noValidate>
             <div className="mb-3">
               <label htmlFor="email" className="form-label">Email:</label>
-              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.email} type="email" id="email" name="email" className="form-control" />
-              {formik.errors.email && formik.touched.email ? <div className='alert alert-danger'>{formik.errors.email}</div> : null}
+              <input autoComplete="email" onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.email} type="email" id="email" name="email" className="form-control" />
+              {fieldError('email')}
             </div>
             <div className="mb-3">
               <label htmlFor="password" className="form-label">Password:</label>
-              <input onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.password} type="password" id="password" name="password" className="form-control" />
-              {formik.errors.password && formik.touched.password ? <div className='alert alert-danger'>{formik.errors.password}</div> : null}
+              <input autoComplete="current-password" onBlur={formik.handleBlur} onChange={formik.handleChange} value={formik.values.password} type="password" id="password" name="password" className="form-control" />
+              {fieldError('password')}
             </div>
             <div className="form-check mb-3">
-              <input type="checkbox" className="form-check-input" id="remember" required />
+              <input type="checkbox" className="form-check-input" id="remember" />
               <label className="form-check-label" htmlFor="remember">Remember me</label>
             </div>
-            <button disabled={isloading} type="submit" className="btn btn-primary w-100">{isloading ? <Loader /> : 'Login'}</button>
+            <button disabled={isloading} type="submit" className="btn btn-primary w-100">
+              {isloading ? <><span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Logging in...</> : 'Login'}
+            </button>
           </form>
         </div>
       </div>
