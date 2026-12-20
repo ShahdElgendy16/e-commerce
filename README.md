@@ -1,9 +1,8 @@
 # E-commerce Storefront
 
-A React e-commerce front end built with Vite, consuming the RouteMisr
-e-commerce API. It covers the full shopping flow: browsing products and
-brands, product details, cart, checkout, and orders, with authentication and
-protected routes.
+A React e-commerce front end built with Vite, consuming the RouteMisr e-commerce API. It covers the full shopping flow: browsing products and brands, product details, cart, checkout, and orders, with authentication and protected routes.
+
+**Live Demo:** https://shahdelgendy16.github.io/e-commerce/
 
 ## Features
 
